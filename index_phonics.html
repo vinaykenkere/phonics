@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhonicsPal A–Z | Interactive AI Phonics & Pronunciation Learning App</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Fredoka & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #FFF9F0;
+      --card-shadow: 0 8px 0 rgba(0, 0, 0, 0.08);
+      --card-shadow-hover: 0 12px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    body {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #FFF5E4 0%, #E8F7FF 50%, #F5ECFF 100%);
+      min-height: 100vh;
+      color: #2D3142;
+      overflow-x: hidden;
+    }
+
+    /* Playful 3D Tactile Buttons & Cards */
+    .btn-toy {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+    }
+    .btn-toy:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 0 rgba(0, 0, 0, 0.15);
+    }
+    .btn-toy:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+    }
+
+    .letter-card {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1);
+    }
+    .letter-card:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 12px 0 rgba(0, 0, 0, 0.12);
+    }
+    .letter-card:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+    @keyframes bounceHappy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-18px) scale(1.08); }
+      60% { transform: translateY(-4px) scale(0.96); }
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(6deg); }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+    @keyframes balloonRise {
+      0% { transform: translateY(110vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-20vh) rotate(18deg); opacity: 0.9; }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-float { animation: floatSlow 3.5s ease-in-out infinite; }
+    .animate-happy { animation: bounceHappy 0.7s ease-in-out 2; }
+    .animate-wiggle { animation: wiggle 0.5s ease-in-out 2; }
+    .animate-pop-in { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    .mic-pulse-ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 9999px;
+      border: 6px solid #FF5E7E;
+      animation: pulseRing 1.3s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .balloon {
+      position: fixed;
+      bottom: -80px;
+      font-size: 2.8rem;
+      pointer-events: none;
+      z-index: 60;
+      animation: balloonRise 3.8s ease-in forwards;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 55;
+    }
+
+    /* Custom scrollbar for playful look */
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: #FFF5E4; }
+    ::-webkit-scrollbar-thumb { background: #FFB7C5; border-radius: 10px; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Confetti Overlay Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Balloon Container -->
+  <div id="balloon-layer"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-4 border-amber-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <button onclick="navigateTo('home')" class="flex items-center gap-2 group focus:outline-none">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-400 flex items-center justify-center text-2xl shadow-md group-hover:rotate-6 transition-transform">
+          🦉
+        </div>
+        <div class="text-left leading-tight">
+          <div class="text-xl sm:text-2xl font-bold text-indigo-700 tracking-tight">PhonicsPal <span class="text-pink-500">A–Z</span></div>
+          <div class="text-[11px] sm:text-xs font-semibold text-amber-600">AI Phonics & Pronunciation</div>
+        </div>
+      </button>
+
+      <!-- Main Navigation Pills -->
+      <nav class="hidden md:flex items-center gap-2">
+        <button data-nav="home" onclick="navigateTo('home')" class="nav-btn btn-toy px-4 py-2 rounded-2xl font-bold text-sm bg-sky-100 text-sky-800 border-2 border-sky-200">
+          🏠 Home (A–Z)
+        </button>
+        <button data-nav="activities" onclick="navigateTo('activities')" class="nav-btn btn-toy px-4 py-2 rounded-2xl font-bold text-sm bg-purple-100 text-purple-800 border-2 border-purple-200">
+          🎮 Activities
+        </button>
+        <button data-nav="progress" onclick="navigateTo('progress')" class="nav-btn btn-toy px-4 py-2 rounded-2xl font-bold text-sm bg-emerald-100 text-emerald-800 border-2 border-emerald-200">
+          📊 Progress
+        </button>
+        <button data-nav="parent" onclick="navigateTo('parent')" class="nav-btn btn-toy px-4 py-2 rounded-2xl font-bold text-sm bg-amber-100 text-amber-800 border-2 border-amber-200">
+          👨‍👩‍👧 Parents
+        </button>
+      </nav>
+
+      <!-- Right Controls: Stars & Audio Mute -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-yellow-100 border-2 border-yellow-300 px-3 py-1.5 rounded-full font-bold text-yellow-800 shadow-sm" title="Stars Earned">
+          <span class="text-lg">⭐</span>
+          <span id="header-stars" class="text-base sm:text-lg">0</span>
+        </div>
+        <button id="mute-toggle-btn" onclick="toggleMute()" class="btn-toy w-11 h-11 rounded-2xl bg-pink-100 border-2 border-pink-300 text-xl flex items-center justify-center" title="Mute / Unmute Audio">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Row -->
+    <div class="flex md:hidden items-center justify-around px-2 pb-2.5 gap-1.5">
+      <button data-nav="home" onclick="navigateTo('home')" class="nav-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-sky-100 text-sky-800 border border-sky-200">🏠 Home</button>
+      <button data-nav="activities" onclick="navigateTo('activities')" class="nav-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">🎮 Play</button>
+      <button data-nav="progress" onclick="navigateTo('progress')" class="nav-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">📊 Stars</button>
+      <button data-nav="parent" onclick="navigateTo('parent')" class="nav-btn flex-1 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">👨‍👩‍👧 Parent</button>
+    </div>
+  </header>
+
+  <!-- Friendly Mascot Guide Bar (Ollie the Owl) -->
+  <div class="max-w-5xl w-full mx-auto px-4 mt-4">
+    <div class="bg-white/90 border-4 border-indigo-100 rounded-3xl p-3 sm:p-4 shadow-md flex items-center gap-3 sm:gap-5">
+      <div id="mascot-container" class="shrink-0 w-16 h-16 sm:w-20 sm:h-20 cursor-pointer animate-float" onclick="speakMascotMessage()" title="Tap Ollie to hear!">
+        <!-- Animated SVG Owl Mascot -->
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+          <!-- Wings -->
+          <ellipse cx="26" cy="70" rx="14" ry="24" fill="#6366F1" transform="rotate(-18 26 70)"/>
+          <ellipse cx="94" cy="70" rx="14" ry="24" fill="#6366F1" transform="rotate(18 94 70)"/>
+          <!-- Body -->
+          <ellipse cx="60" cy="68" rx="38" ry="42" fill="#818CF8"/>
+          <!-- Belly -->
+          <ellipse cx="60" cy="78" rx="26" ry="28" fill="#FEF3C7"/>
+          <!-- Ear Tufts -->
+          <polygon points="30,36 22,12 46,28" fill="#6366F1"/>
+          <polygon points="90,36 98,12 74,28" fill="#6366F1"/>
+          <!-- Graduation/Fun Cap Star -->
+          <circle cx="60" cy="24" r="6" fill="#FBBF24"/>
+          <!-- Eyes Outer -->
+          <circle cx="44" cy="52" r="14" fill="#FFFFFF" stroke="#4F46E5" stroke-width="3"/>
+          <circle cx="76" cy="52" r="14" fill="#FFFFFF" stroke="#4F46E5" stroke-width="3"/>
+          <!-- Pupils -->
+          <circle id="owl-pupil-l" cx="46" cy="52" r="6" fill="#1E293B"/>
+          <circle id="owl-pupil-r" cx="74" cy="52" r="6" fill="#1E293B"/>
+          <circle cx="48" cy="49" r="2.2" fill="#FFFFFF"/>
+          <circle cx="76" cy="49" r="2.2" fill="#FFFFFF"/>
+          <!-- Beak -->
+          <polygon points="53,61 67,61 60,72" fill="#F59E0B"/>
+          <!-- Rosy Cheeks -->
+          <ellipse cx="32" cy="64" rx="6" ry="3.5" fill="#FDA4AF" opacity="0.7"/>
+          <ellipse cx="88" cy="64" rx="6" ry="3.5" fill="#FDA4AF" opacity="0.7"/>
+          <!-- Feet -->
+          <ellipse cx="46" cy="108" rx="9" ry="5" fill="#F59E0B"/>
+          <ellipse cx="74" cy="108" rx="9" ry="5" fill="#F59E0B"/>
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-0.5">
+          <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Ollie says</span>
+          <button onclick="speakMascotMessage()" class="text-xs font-bold text-pink-500 hover:underline">🔊 Listen</button>
+        </div>
+        <p id="mascot-text" class="text-sm sm:text-lg font-semibold text-slate-700 leading-snug">
+          Hi friend! Tap any colorful letter card below to learn its phonics sound!
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Dynamic View Container -->
+  <main id="app-view" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+    <!-- Rendered dynamically by JS -->
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No browser confirm/alert) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl border-4 border-rose-200 max-w-md w-full p-6 text-center shadow-2xl animate-pop-in">
+      <div class="text-5xl mb-3">🧹</div>
+      <h3 class="text-2xl font-bold text-slate-800 mb-2">Reset All Progress?</h3>
+      <p class="text-slate-600 mb-6">This will clear all earned stars, learned letters, and practice statistics for this device. Parents only!</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeResetModal()" class="btn-toy px-6 py-3 rounded-2xl font-bold bg-slate-100 text-slate-700 border-2 border-slate-300">Cancel</button>
+        <button onclick="confirmResetProgress()" class="btn-toy px-6 py-3 rounded-2xl font-bold bg-rose-500 text-white border-2 border-rose-600">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Required Footer -->
+  <footer class="mt-auto bg-white/80 border-t-4 border-amber-200 py-5 px-4 text-center">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-slate-600 font-semibold">
+      <div>🌈 PhonicsPal A–Z • Safe, Local & Kid-Friendly Learning</div>
+      <div class="text-indigo-700 font-bold text-base">
+        Designed and Created by Dr. Vinay Kenkere
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /*************************************************************************
+     * 1. COMPLETE A–Z PHONICS DATA (TUNED FOR EN-IN / EN-GB / EN-US TTS)
+     *************************************************************************/
+    const PHONICS_DATA = [
+      { letter: 'A', lower: 'a', word: 'Apple', ipa: '/æ/', emoji: '🍎', saySound: 'a', ttsSound: 'ah', ttsPhoneme: 'ah', accepted: ['a', 'ah', 'aa', 'at', 'an', 'apple', 'ae'], letterNames: ['ay', 'hey', 'eh'], hint: "Open your mouth wide and say short 'ah' like at the start of Apple — not 'ay'!", bg: 'from-rose-200 to-red-100', border: 'border-rose-300', badge: 'bg-rose-500' },
+      { letter: 'B', lower: 'b', word: 'Ball', ipa: '/b/', emoji: '⚽', saySound: 'b', ttsSound: 'buh', ttsPhoneme: 'buh', accepted: ['b', 'buh', 'ba', 'ball', 'bat', 'be'], letterNames: ['bee', 'b'], hint: "Press your lips together and pop out a quick 'buh' sound like in Ball — not 'bee'!", bg: 'from-sky-200 to-blue-100', border: 'border-sky-300', badge: 'bg-sky-500' },
+      { letter: 'C', lower: 'c', word: 'Cat', ipa: '/k/', emoji: '🐱', saySound: 'k', ttsSound: 'kuh', ttsPhoneme: 'kuh', accepted: ['c', 'k', 'ck', 'kuh', 'cat', 'ka', 'car'], letterNames: ['see', 'sea'], hint: "Make a crisp tapping sound in the back of your throat: 'kuh' like in Cat!", bg: 'from-amber-200 to-yellow-100', border: 'border-amber-300', badge: 'bg-amber-500' },
+      { letter: 'D', lower: 'd', word: 'Dog', ipa: '/d/', emoji: '🐶', saySound: 'd', ttsSound: 'duh', ttsPhoneme: 'duh', accepted: ['d', 'duh', 'da', 'dog', 'dad'], letterNames: ['dee'], hint: "Tap your tongue gently behind your top teeth: 'duh' like in Dog — not 'dee'!", bg: 'from-orange-200 to-amber-100', border: 'border-orange-300', badge: 'bg-orange-500' },
+      { letter: 'E', lower: 'e', word: 'Elephant', ipa: '/ɛ/', emoji: '🐘', saySound: 'e', ttsSound: 'eh', ttsPhoneme: 'eh', accepted: ['e', 'eh', 'egg', 'elephant', 'ea', 'ed'], letterNames: ['ee', 'e'], hint: "Smile slightly and say a short 'eh' like at the start of Elephant!", bg: 'from-indigo-200 to-violet-100', border: 'border-indigo-300', badge: 'bg-indigo-500' },
+      { letter: 'F', lower: 'f', word: 'Fish', ipa: '/f/', emoji: '🐟', saySound: 'f', ttsSound: 'fff', ttsPhoneme: 'fff', accepted: ['f', 'ff', 'fff', 'fuh', 'fish', 'ef', 'eff'], letterNames: ['ef', 'eff'], hint: "Rest your top teeth gently on your bottom lip and blow air: 'fff' like Fish!", bg: 'from-cyan-200 to-teal-100', border: 'border-cyan-300', badge: 'bg-cyan-600' },
+      { letter: 'G', lower: 'g', word: 'Goat', ipa: '/g/', emoji: '🐐', saySound: 'g', ttsSound: 'guh', ttsPhoneme: 'guh', accepted: ['g', 'guh', 'ga', 'go', 'goat', 'good'], letterNames: ['jee', 'gee'], hint: "Say a short 'guh' from the back of your throat like in Goat — not 'jee'!", bg: 'from-lime-200 to-green-100', border: 'border-lime-300', badge: 'bg-lime-600' },
+      { letter: 'H', lower: 'h', word: 'Hat', ipa: '/h/', emoji: '🎩', saySound: 'h', ttsSound: 'huh', ttsPhoneme: 'huh', accepted: ['h', 'huh', 'ha', 'hat', 'hah', 'he'], letterNames: ['aitch', 'h'], hint: "Push out a gentle breath of warm air: 'huh' for Hat!", bg: 'from-fuchsia-200 to-pink-100', border: 'border-fuchsia-300', badge: 'bg-fuchsia-500' },
+      { letter: 'I', lower: 'i', word: 'Igloo', ipa: '/ɪ/', emoji: '🧊', saySound: 'i', ttsSound: 'ih', ttsPhoneme: 'ih', accepted: ['i', 'ih', 'it', 'in', 'igloo', 'is'], letterNames: ['eye', 'aye'], hint: "Say a short, quick 'ih' like at the start of Igloo — not 'eye'!", bg: 'from-blue-200 to-sky-100', border: 'border-blue-300', badge: 'bg-blue-500' },
+      { letter: 'J', lower: 'j', word: 'Jug', ipa: '/dʒ/', emoji: '🏺', saySound: 'j', ttsSound: 'juh', ttsPhoneme: 'juh', accepted: ['j', 'juh', 'ja', 'jug', 'jar', 'jam'], letterNames: ['jay'], hint: "Push your lips forward slightly and say a bouncy 'juh' like in Jug!", bg: 'from-purple-200 to-fuchsia-100', border: 'border-purple-300', badge: 'bg-purple-500' },
+      { letter: 'K', lower: 'k', word: 'Kite', ipa: '/k/', emoji: '🪁', saySound: 'k', ttsSound: 'kuh', ttsPhoneme: 'kuh', accepted: ['k', 'c', 'kuh', 'ka', 'kite', 'key'], letterNames: ['kay'], hint: "Pop a quick 'kuh' sound in the back of your mouth like in Kite!", bg: 'from-emerald-200 to-teal-100', border: 'border-emerald-300', badge: 'bg-emerald-500' },
+      { letter: 'L', lower: 'l', word: 'Lion', ipa: '/l/', emoji: '🦁', saySound: 'l', ttsSound: 'lll', ttsPhoneme: 'lll', accepted: ['l', 'll', 'lll', 'la', 'luh', 'lion', 'el'], letterNames: ['el', 'ell'], hint: "Lift the tip of your tongue up behind your teeth and hum: 'lll' for Lion!", bg: 'from-yellow-200 to-amber-100', border: 'border-yellow-300', badge: 'bg-yellow-500' },
+      { letter: 'M', lower: 'm', word: 'Mango', ipa: '/m/', emoji: '🥭', saySound: 'm', ttsSound: 'mmm', ttsPhoneme: 'mmm', accepted: ['m', 'mm', 'mmm', 'muh', 'ma', 'mango', 'em', 'hm'], letterNames: ['em'], hint: "Keep your lips together and hum like something yummy: 'mmm' for Mango!", bg: 'from-orange-200 to-yellow-100', border: 'border-orange-300', badge: 'bg-orange-500' },
+      { letter: 'N', lower: 'n', word: 'Nest', ipa: '/n/', emoji: '🪺', saySound: 'n', ttsSound: 'nnn', ttsPhoneme: 'nnn', accepted: ['n', 'nn', 'nnn', 'nuh', 'na', 'nest', 'en'], letterNames: ['en'], hint: "Keep your tongue behind your top teeth and hum through your nose: 'nnn'!", bg: 'from-teal-200 to-emerald-100', border: 'border-teal-300', badge: 'bg-teal-600' },
+      { letter: 'O', lower: 'o', word: 'Orange', ipa: '/ɒ/', emoji: '🍊', saySound: 'o', ttsSound: 'aw', ttsPhoneme: 'aw', accepted: ['o', 'aw', 'ah', 'on', 'orange', 'ox', 'off'], letterNames: ['oh'], hint: "Make your mouth round like a little 'o' and say a short 'aw' for Orange!", bg: 'from-orange-200 to-red-100', border: 'border-orange-300', badge: 'bg-orange-600' },
+      { letter: 'P', lower: 'p', word: 'Parrot', ipa: '/p/', emoji: '🦜', saySound: 'p', ttsSound: 'puh', ttsPhoneme: 'puh', accepted: ['p', 'puh', 'pa', 'parrot', 'pop', 'pet'], letterNames: ['pee', 'pea'], hint: "Pop your lips softly like a little bubble: 'puh' for Parrot — not 'pee'!", bg: 'from-green-200 to-emerald-100', border: 'border-green-300', badge: 'bg-green-600' },
+      { letter: 'Q', lower: 'q', word: 'Queen', ipa: '/kw/', emoji: '👑', saySound: 'kw', ttsSound: 'kwuh', ttsPhoneme: 'kwuh', accepted: ['q', 'kw', 'kwuh', 'qu', 'queen', 'quick'], letterNames: ['cue', 'queue'], hint: "Say 'k' and 'w' together quickly: 'kwuh' like in Queen!", bg: 'from-violet-200 to-purple-100', border: 'border-violet-300', badge: 'bg-violet-600' },
+      { letter: 'R', lower: 'r', word: 'Rabbit', ipa: '/r/', emoji: '🐰', saySound: 'r', ttsSound: 'rrr', ttsPhoneme: 'rrr', accepted: ['r', 'rr', 'rrr', 'ruh', 'ra', 'rabbit', 'run'], letterNames: ['are', 'ar'], hint: "Curl your tongue back gently and growl softly like a playful puppy: 'rrr'!", bg: 'from-pink-200 to-rose-100', border: 'border-pink-300', badge: 'bg-pink-500' },
+      { letter: 'S', lower: 's', word: 'Sun', ipa: '/s/', emoji: '☀️', saySound: 's', ttsSound: 'sss', ttsPhoneme: 'sss', accepted: ['s', 'ss', 'sss', 'suh', 'sun', 'es', 'ess', 'see'], letterNames: ['es', 'ess'], hint: "Keep your teeth close together and hiss softly like a snake: 'sss' for Sun!", bg: 'from-yellow-200 to-orange-100', border: 'border-yellow-300', badge: 'bg-amber-500' },
+      { letter: 'T', lower: 't', word: 'Tiger', ipa: '/t/', emoji: '🐯', saySound: 't', ttsSound: 'tuh', ttsPhoneme: 'tuh', accepted: ['t', 'tuh', 'ta', 'tiger', 'top', 'tap'], letterNames: ['tee', 'tea'], hint: "Tap your tongue sharply behind your teeth: 'tuh' like a ticking clock for Tiger!", bg: 'from-amber-200 to-orange-100', border: 'border-amber-300', badge: 'bg-orange-500' },
+      { letter: 'U', lower: 'u', word: 'Umbrella', ipa: '/ʌ/', emoji: '☂️', saySound: 'u', ttsSound: 'uh', ttsPhoneme: 'uh', accepted: ['u', 'uh', 'up', 'umbrella', 'um', 'us'], letterNames: ['you', 'yew'], hint: "Relax your mouth and say a short 'uh' like at the start of Umbrella!", bg: 'from-indigo-200 to-blue-100', border: 'border-indigo-300', badge: 'bg-indigo-600' },
+      { letter: 'V', lower: 'v', word: 'Van', ipa: '/v/', emoji: '🚐', saySound: 'v', ttsSound: 'vvv', ttsPhoneme: 'vvv', accepted: ['v', 'vv', 'vvv', 'vuh', 'van', 'very'], letterNames: ['vee'], hint: "Touch your top teeth to your bottom lip and buzz like a van engine: 'vvv'!", bg: 'from-cyan-200 to-sky-100', border: 'border-cyan-300', badge: 'bg-cyan-600' },
+      { letter: 'W', lower: 'w', word: 'Watch', ipa: '/w/', emoji: '⌚', saySound: 'w', ttsSound: 'wuh', ttsPhoneme: 'wuh', accepted: ['w', 'wuh', 'wa', 'watch', 'we', 'wet'], letterNames: ['double u'], hint: "Round your lips like blowing a kiss and say 'wuh' softly for Watch!", bg: 'from-sky-200 to-indigo-100', border: 'border-sky-300', badge: 'bg-sky-600' },
+      { letter: 'X', lower: 'x', word: 'Xylophone', ipa: '/ks/', emoji: '🎹', saySound: 'ks', ttsSound: 'ks', ttsPhoneme: 'ks', accepted: ['x', 'ks', 'ex', 'box', 'fox', 'xylophone', 'z'], letterNames: ['ex'], hint: "Say 'k' and 's' quickly together: 'ks'! (In Xylophone it starts softly like 'z'.)", bg: 'from-rose-200 to-pink-100', border: 'border-rose-300', badge: 'bg-rose-500' },
+      { letter: 'Y', lower: 'y', word: 'Yo-yo', ipa: '/j/', emoji: '🪀', saySound: 'y', ttsSound: 'yuh', ttsPhoneme: 'yuh', accepted: ['y', 'yuh', 'ya', 'yo', 'yoyo', 'yo-yo', 'yes'], letterNames: ['why'], hint: "Make a gentle sliding 'yuh' sound like at the start of Yo-yo!", bg: 'from-lime-200 to-yellow-100', border: 'border-lime-300', badge: 'bg-lime-600' },
+      { letter: 'Z', lower: 'z', word: 'Zebra', ipa: '/z/', emoji: '🦓', saySound: 'z', ttsSound: 'zzz', ttsPhoneme: 'zzz', accepted: ['z', 'zz', 'zzz', 'zuh', 'zebra', 'zoo'], letterNames: ['zee', 'zed'], hint: "Close your teeth and buzz like a happy little bee: 'zzz' for Zebra!", bg: 'from-slate-200 to-indigo-100', border: 'border-slate-300', badge: 'bg-slate-600' }
+    ];
+
+    const ENCOURAGEMENTS = [
+      "Excellent! You did it!",
+      "Wonderful!",
+      "Very Good!",
+      "Amazing!",
+      "You are a superstar!"
+    ];
+
+    const STORAGE_KEY = 'phonicspal_az_progress_v1';
+
+    /*************************************************************************
+     * 2. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+     *************************************************************************/
+    function getDefaultState() {
+      const letters = {};
+      PHONICS_DATA.forEach(item => {
+        letters[item.letter] = {
+          learned: false,
+          pronounced: false,
+          attempts: 0,
+          correct: 0
+        };
+      });
+      return {
+        stars: 0,
+        totalAttempts: 0,
+        totalCorrect: 0,
+        dailyGoal: 5,
+        dailyDate: new Date().toISOString().slice(0, 10),
+        dailyCount: 0,
+        muted: false,
+        voiceURI: '',
+        speechRate: 0.85,
+        letters
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const today = new Date().toISOString().slice(0, 10);
+        if (parsed.dailyDate !== today) {
+          parsed.dailyDate = today;
+          parsed.dailyCount = 0;
+        }
+        // Ensure all 26 letters exist
+        const def = getDefaultState();
+        parsed.letters = { ...def.letters, ...(parsed.letters || {}) };
+        return { ...def, ...parsed };
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+      document.getElementById('header-stars').textContent = appState.stars;
+      document.getElementById('mute-toggle-btn').textContent = appState.muted ? '🔇' : '🔊';
+    }
+
+    let appState = loadState();
+    let currentView = 'home';
+    let currentLetterIndex = 0;
+    let activeRecognition = null;
+    let isListening = false;
+    let listeningSafetyTimer = null;
+    let availableVoices = [];
+    let lastMascotMessage = "Hi friend! Tap any colorful letter card below to learn its phonics sound!";
+    let currentActivity = null;
+    let quizState = null;
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const all = window.speechSynthesis.getVoices() || [];
+      // Prefer English voices (en-IN, en-GB, en-US)
+      availableVoices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      if (availableVoices.length === 0) availableVoices = all;
+    }
+
+    function getSelectedVoice() {
+      if (!availableVoices.length) loadVoices();
+      if (appState.voiceURI) {
+        const match = availableVoices.find(v => v.voiceURI === appState.voiceURI);
+        if (match) return match;
+      }
+      // Auto-pick best natural English voice: prefer en-IN, then en-GB, then en-US
+      const preferredOrder = ['en-in', 'en-gb', 'en-us'];
+      for (const code of preferredOrder) {
+        const v = availableVoices.find(voice => voice.lang.toLowerCase() === code);
+        if (v) return v;
+      }
+      return availableVoices[0] || null;
+    }
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function speakText(text, rate = null, pitch = 1.05, onEndCallback = null) {
+      if (appState.muted || !('speechSynthesis' in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voice = getSelectedVoice();
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        } else {
+          utter.lang = 'en-IN';
+        }
+        utter.rate = rate !== null ? rate : (appState.speechRate || 0.85);
+        utter.pitch = pitch;
+        if (onEndCallback) {
+          utter.onend = onEndCallback;
+          utter.onerror = onEndCallback;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        if (onEndCallback) onEndCallback();
+      }
+    }
+
+    function speakPhonicsSound(item) {
+      playSfx('click');
+      if (!('speechSynthesis' in window) || appState.muted) {
+        playSfx('success');
+        setMascotMessage(`Sound: "${item.ttsSound}" — like in ${item.word}!`, 'happy');
+        return;
+      }
+      // Clean phonetic syllable (never reads /æ/ literally)
+      const rate = Math.min(appState.speechRate || 0.85, 0.82);
+      speakText(item.ttsSound, rate, 1.06);
+      setMascotMessage(`Listen carefully: "${item.ttsSound}" — like in ${item.word}!`, 'happy');
+    }
+
+    function speakWord(item) {
+      playSfx('click');
+      speakText(item.word, appState.speechRate || 0.85, 1.05);
+      setMascotMessage(`${item.word}! Starts with the "${item.ttsSound}" sound!`, 'happy');
+    }
+
+    function playSfx(type) {
+      if (appState.muted) return;
+      try {
+        ensureAudioCtx();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'success') {
+          // Cheerful ascending chime
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.1);
+            g.gain.setValueAtTime(0.18, now + idx * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.28);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.1);
+            o.stop(now + idx * 0.1 + 0.3);
+          });
+        } else if (type === 'retry') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.linearRampToValueAtTime(300, now + 0.18);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        }
+      } catch (e) {}
+    }
+
+    function setMascotMessage(msg, mood = 'idle') {
+      lastMascotMessage = msg;
+      const el = document.getElementById('mascot-text');
+      const container = document.getElementById('mascot-container');
+      if (el) el.textContent = msg;
+      if (container) {
+        container.classList.remove('animate-happy', 'animate-wiggle');
+        void container.offsetWidth;
+        if (mood === 'happy') container.classList.add('animate-happy');
+        if (mood === 'wiggle') container.classList.add('animate-wiggle');
+      }
+    }
+
+    function speakMascotMessage() {
+      playSfx('click');
+      speakText(lastMascotMessage, 0.9, 1.1);
+    }
+
+    function toggleMute() {
+      appState.muted = !appState.muted;
+      if (appState.muted && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      saveState();
+      if (!appState.muted) playSfx('click');
+    }
+
+    /*************************************************************************
+     * 4. CELEBRATION EFFECTS (CONFETTI CANVAS + FLOATING BALLOONS)
+     *************************************************************************/
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function launchCelebration() {
+      playSfx('success');
+      const colors = ['#FF5E7E', '#FFD166', '#06D6A0', '#118AB2', '#A855F7', '#FF9F1C'];
+      confettiPieces = [];
+      for (let i = 0; i < 90; i++) {
+        confettiPieces.push({
+          x: Math.random() * confettiCanvas.width,
+          y: -20 - Math.random() * 140,
+          w: 8 + Math.random() * 8,
+          h: 8 + Math.random() * 12,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 6,
+          vy: 3 + Math.random() * 5,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 12
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+
+      // Floating Balloons & Stars
+      const layer = document.getElementById('balloon-layer');
+      const items = ['🎈', '⭐', '🎉', '🎈', '🌟'];
+      for (let i = 0; i < 10; i++) {
+        const b = document.createElement('div');
+        b.className = 'balloon';
+        b.textContent = items[i % items.length];
+        b.style.left = `${8 + Math.random() * 84}vw`;
+        b.style.animationDelay = `${Math.random() * 0.6}s`;
+        layer.appendChild(b);
+        setTimeout(() => b.remove(), 4600);
+      }
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiPieces.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      });
+      confettiPieces = confettiPieces.filter(p => p.y < confettiCanvas.height + 40);
+      if (confettiPieces.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    /*************************************************************************
+     * 5. MODULAR AI PRONUNCIATION EVALUATION ENGINE
+     *************************************************************************/
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+    function stopListening() {
+      if (listeningSafetyTimer) {
+        clearTimeout(listeningSafetyTimer);
+        listeningSafetyTimer = null;
+      }
+      if (activeRecognition) {
+        try { activeRecognition.abort(); } catch (e) {}
+        activeRecognition = null;
+      }
+      isListening = false;
+    }
+
+    function evaluateTranscript(transcript, confidence, item) {
+      const cleaned = transcript.toLowerCase().replace(/[^a-z\s-]/g, '').trim();
+      const targetWord = item.word.toLowerCase();
+
+      if (!cleaned) {
+        return { status: 'unclear', transcript: '', confidence };
+      }
+
+      // If browser reports very low confidence (< 0.3), avoid false praise
+      if (typeof confidence === 'number' && confidence > 0 && confidence < 0.3) {
+        return { status: 'unclear', transcript: cleaned, confidence };
+      }
+
+      const words = cleaned.split(/\s+/);
+      const isPhonemeOrWordMatch =
+        cleaned === targetWord ||
+        words.includes(targetWord) ||
+        item.accepted.some(acc => cleaned === acc || words.includes(acc)) ||
+        (cleaned.length <= 2 && cleaned.startsWith(item.letter.toLowerCase()));
+
+      if (isPhonemeOrWordMatch) {
+        return { status: 'correct', transcript: cleaned, confidence };
+      }
+
+      // Soft coaching if child said the letter name instead of the phonics sound
+      if (item.letterNames && item.letterNames.some(ln => cleaned === ln || words.includes(ln))) {
+        return { status: 'letter-name', transcript: cleaned, confidence };
+      }
+
+      return { status: 'incorrect', transcript: cleaned, confidence };
+    }
+    function startListeningNow(item, onFeedback, awardStar = true) {
+      stopListening();
+      if (!SpeechRecognitionAPI) {
+        onFeedback({
+          status: 'unsupported',
+          message: "Speech recognition isn't available in this browser. Try Chrome or Edge, or use the Parent / Self-Check buttons below!"
+        });
+        return;
+      }
+
+      // CRITICAL FIX: Immediately cancel any active TTS so it never blocks or aborts the mic
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      playSfx('click');
+
+      onFeedback({
+        status: 'starting',
+        message: 'Starting microphone...'
+      });
+
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 5;
+      activeRecognition = recognition;
+      isListening = true;
+
+      let gotFinalResult = false;
+      let latestInterim = '';
+
+      recognition.onstart = () => {
+        setMascotMessage(`Listening... Say "${item.ttsSound}" or "${item.word}"!`, 'happy');
+        onFeedback({
+          status: 'listening',
+          message: `Listening (Speak Now!) — Say "${item.ttsSound}" or "${item.word}"!`,
+          interim: ''
+        });
+      };
+
+      recognition.onresult = (event) => {
+        let interimText = '';
+        let finalResults = null;
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          if (res.isFinal) {
+            finalResults = res;
+          } else {
+            interimText += res[0].transcript + ' ';
+          }
+        }
+
+        if (interimText.trim()) {
+          latestInterim = interimText.trim();
+          onFeedback({
+            status: 'listening',
+            message: `Listening (Speak Now!) — Say "${item.ttsSound}" or "${item.word}"!`,
+            interim: latestInterim
+          });
+        }
+
+        if (finalResults) {
+          gotFinalResult = true;
+          isListening = false;
+          onFeedback({ status: 'checking', message: 'Checking your sound...' });
+
+          let bestEval = null;
+          for (let i = 0; i < finalResults.length; i++) {
+            const alt = finalResults[i];
+            const ev = evaluateTranscript(alt.transcript, alt.confidence, item);
+            if (ev.status === 'correct') {
+              bestEval = ev;
+              break;
+            }
+            if (!bestEval || ev.status === 'letter-name') {
+              bestEval = ev;
+            }
+          }
+
+          if (bestEval.status === 'correct') {
+            const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+            recordPracticeResult(item.letter, true, awardStar);
+            launchCelebration();
+            speakText(msg, 0.95, 1.12);
+            setMascotMessage(`${msg} You earned a ⭐!`, 'happy');
+            onFeedback({ status: 'correct', message: msg, heard: bestEval.transcript });
+          } else if (bestEval.status === 'letter-name') {
+            recordPracticeResult(item.letter, false, false);
+            playSfx('retry');
+            const msg = `You said the letter name "${bestEval.transcript}"! Try the sound "${item.ttsSound}" like in ${item.word}.`;
+            setMascotMessage(msg, 'wiggle');
+            onFeedback({ status: 'incorrect', message: msg, heard: bestEval.transcript });
+          } else if (bestEval.status === 'unclear') {
+            playSfx('retry');
+            setMascotMessage("That was a little quiet! Let's try again closer to the mic.", 'wiggle');
+            onFeedback({
+              status: 'unclear',
+              message: "I couldn't hear that clearly. Try again closer to the microphone!",
+              heard: bestEval.transcript
+            });
+          } else {
+            recordPracticeResult(item.letter, false, false);
+            playSfx('retry');
+            setMascotMessage(`Good Try! I heard "${bestEval.transcript}". Let's try "${item.ttsSound}" again!`, 'wiggle');
+            onFeedback({
+              status: 'incorrect',
+              message: `Good Try! Heard: "${bestEval.transcript}". Listen carefully and try "${item.ttsSound}" again.`,
+              heard: bestEval.transcript
+            });
+          }
+        }
+      };
+
+      recognition.onerror = (event) => {
+        isListening = false;
+        gotFinalResult = true;
+        if (event.error === 'not-allowed' || event.error === 'permission-denied') {
+          onFeedback({
+            status: 'mic-error',
+            message: "Microphone permission blocked (not-allowed). Please allow mic access in your browser bar, or use Parent / Self-Check below!"
+          });
+        } else if (event.error === 'audio-capture') {
+          onFeedback({
+            status: 'mic-error',
+            message: "No microphone found (audio-capture). Please check your headset/mic, or use Parent / Self-Check below!"
+          });
+        } else if (event.error === 'network') {
+          onFeedback({
+            status: 'mic-error',
+            message: "Speech service needs an internet connection (network error). Try again or use Parent / Self-Check below!"
+          });
+        } else if (event.error === 'no-speech') {
+          onFeedback({
+            status: 'unclear',
+            message: "No speech detected (no-speech). Tap Speak Now and say the sound right away!"
+          });
+        } else if (event.error !== 'aborted') {
+          onFeedback({
+            status: 'mic-error',
+            message: `Microphone issue (${event.error}). Try again or use Parent / Self-Check below!`
+          });
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        if (!gotFinalResult && activeRecognition === recognition) {
+          if (latestInterim) {
+            const ev = evaluateTranscript(latestInterim, 0.7, item);
+            if (ev.status === 'correct') {
+              const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+              recordPracticeResult(item.letter, true, awardStar);
+              launchCelebration();
+              onFeedback({ status: 'correct', message: msg, heard: latestInterim });
+              return;
+            }
+          }
+          onFeedback({
+            status: 'unclear',
+            message: "Microphone paused. Tap 'Speak Now' to try again!"
+          });
+        }
+      };
+
+      // Small 150ms buffer after speechSynthesis.cancel() so Chrome/Edge/mobile never drop the mic
+      listeningSafetyTimer = setTimeout(() => {
+        try {
+          if (activeRecognition === recognition) {
+            recognition.start();
+          }
+        } catch (e) {
+          onFeedback({
+            status: 'mic-error',
+            message: "Could not start microphone. Tap 'Tap to Talk Immediately' or use Parent / Self-Check below!"
+          });
+        }
+      }, 150);
+    }
+
+    function startSpeechPractice(item, onFeedback, awardStar = true) {
+      // Directly activate listening with non-blocking visual cue so TTS never blocks the mic
+      startListeningNow(item, onFeedback, awardStar);
+    }
+
+    function startWithOptionalPrompt(item, onFeedback, awardStar = true) {
+      if (!('speechSynthesis' in window) || appState.muted) {
+        startListeningNow(item, onFeedback, awardStar);
+        return;
+      }
+      onFeedback({
+        status: 'starting',
+        message: 'Listen carefully and say the sound...'
+      });
+      let started = false;
+      const launch = () => {
+        if (started) return;
+        started = true;
+        if (listeningSafetyTimer) clearTimeout(listeningSafetyTimer);
+        startListeningNow(item, onFeedback, awardStar);
+      };
+      // Hard 1.8s safety fallback timer so the mic is NEVER stuck waiting
+      listeningSafetyTimer = setTimeout(launch, 1800);
+      speakText('Say the sound', 0.95, 1.05, launch);
+    }
+
+    function manualConfirmPronounced(item, onFeedback) {
+      recordPracticeResult(item.letter, true, true);
+      launchCelebration();
+      const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+      speakText(msg, 0.95, 1.12);
+      setMascotMessage(`${msg} Great practicing with a grown-up!`, 'happy');
+      if (onFeedback) {
+        onFeedback({ status: 'correct', message: `${msg} (Verified!)` });
+      }
+    }
+
+    function manualRetryPrompt(item, onFeedback) {
+      recordPracticeResult(item.letter, false, false);
+      playSfx('retry');
+      speakPhonicsSound(item);
+      if (onFeedback) {
+        onFeedback({ status: 'incorrect', message: `Good Try! Listen carefully to "${item.ttsSound}" and try again!` });
+      }
+    }
+
+    /*************************************************************************
+     * 6. NAVIGATION & VIEW ROUTING
+     *************************************************************************/
+    function updateNavHighlights() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const nav = btn.getAttribute('data-nav');
+        if (nav === currentView || (currentView === 'letter' && nav === 'home')) {
+          btn.classList.add('ring-4', 'ring-indigo-300', 'scale-105');
+        } else {
+          btn.classList.remove('ring-4', 'ring-indigo-300', 'scale-105');
+        }
+      });
+    }
+
+    function navigateTo(view, param = null) {
+      stopListening();
+      playSfx('click');
+      currentView = view;
+      updateNavHighlights();
+
+      if (view === 'home') {
+        renderHome();
+      } else if (view === 'letter') {
+        currentLetterIndex = typeof param === 'number' ? param : 0;
+        renderLetterPage(currentLetterIndex);
+      } else if (view === 'activities') {
+        currentActivity = param;
+        renderActivities();
+      } else if (view === 'progress') {
+        renderProgress();
+      } else if (view === 'parent') {
+        renderParent();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /*************************************************************************
+     * 7. VIEW 1: HOME DASHBOARD (A–Z)
+     *************************************************************************/
+    function renderHome() {
+      const learnedCount = Object.values(appState.letters).filter(l => l.learned).length;
+      setMascotMessage(`Welcome back! You have learned ${learnedCount} of 26 letters. Tap any card to start!`, 'idle');
+
+      const cardsHtml = PHONICS_DATA.map((item, idx) => {
+        const st = appState.letters[item.letter];
+        return `
+          <button onclick="navigateTo('letter', ${idx})"
+            class="letter-card relative bg-gradient-to-br ${item.bg} border-4 ${item.border} rounded-3xl p-3 sm:p-4 text-center flex flex-col items-center justify-between focus:outline-none">
+            <!-- Learned Badge -->
+            <div class="absolute top-2 right-2">
+              ${st.pronounced
+                ? `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-yellow-400 text-white text-sm shadow">⭐</span>`
+                : st.learned
+                  ? `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500 text-white text-xs font-bold shadow">✓</span>`
+                  : `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/60 text-slate-400 text-xs">○</span>`
+              }
+            </div>
+
+            <!-- Upper & Lower Letter -->
+            <div class="text-3xl sm:text-4xl font-bold text-slate-800 tracking-tight mt-1">
+              ${item.letter}<span class="text-2xl sm:text-3xl text-slate-600 ml-0.5">${item.lower}</span>
+            </div>
+
+            <!-- Emoji Illustration -->
+            <div class="text-4xl sm:text-5xl my-2 drop-shadow-sm">${item.emoji}</div>
+
+            <!-- Word & Phonics Sound -->
+            <div class="text-sm font-bold text-slate-700">${item.word}</div>
+            <span class="mt-1 inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-white ${item.badge} shadow-sm">
+              ${item.ipa}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('app-view').innerHTML = `
+        <section class="animate-pop-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <h1 class="text-3xl sm:text-4xl font-bold text-indigo-800">Explore A to Z</h1>
+              <p class="text-slate-600 font-semibold">Tap a letter to hear its phonics sound and practice speaking!</p>
+            </div>
+            <div class="bg-white border-2 border-emerald-200 rounded-2xl px-4 py-2 flex items-center gap-3 shadow-sm">
+              <div class="text-2xl">🏆</div>
+              <div>
+                <div class="text-xs font-bold text-slate-500 uppercase">Letters Learned</div>
+                <div class="text-lg font-bold text-emerald-600">${learnedCount} / 26</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3 sm:gap-4">
+            ${cardsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    /*************************************************************************
+     * 8. VIEW 2: INDIVIDUAL ALPHABET LEARNING PAGE (A–Z)
+     *************************************************************************/
+    function renderLetterPage(idx) {
+      const item = PHONICS_DATA[idx];
+      const st = appState.letters[item.letter];
+      if (!st.learned) {
+        st.learned = true;
+        saveState();
+      }
+      setMascotMessage(`Let's learn "${item.letter}"! Tap "Listen to Sound", then try "Speak Now"!`, 'happy');
+
+      const prevIdx = (idx - 1 + 26) % 26;
+      const nextIdx = (idx + 1) % 26;
+
+      document.getElementById('app-view').innerHTML = `
+        <section class="max-w-4xl mx-auto animate-pop-in">
+          <!-- Top Bar -->
+          <div class="flex items-center justify-between mb-4">
+            <button onclick="navigateTo('home')" class="btn-toy px-4 py-2 rounded-2xl bg-white border-2 border-slate-200 font-bold text-slate-700 text-sm sm:text-base">
+              ⬅ Back to A–Z
+            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="navigateTo('letter', ${prevIdx})" class="btn-toy px-3 sm:px-4 py-2 rounded-2xl bg-sky-100 border-2 border-sky-200 font-bold text-sky-800 text-sm">
+                ◀ Prev (${PHONICS_DATA[prevIdx].letter})
+              </button>
+              <button onclick="navigateTo('letter', ${nextIdx})" class="btn-toy px-3 sm:px-4 py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-200 font-bold text-emerald-800 text-sm">
+                Next (${PHONICS_DATA[nextIdx].letter}) ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Learning Card -->
+          <div class="bg-gradient-to-br ${item.bg} border-4 ${item.border} rounded-[2.5rem] p-6 sm:p-10 shadow-xl text-center">
+            <div class="flex flex-col md:flex-row items-center justify-around gap-6">
+              <!-- Big Letters -->
+              <div class="flex items-baseline justify-center gap-2 select-none">
+                <span class="text-8xl sm:text-9xl font-bold text-indigo-900 drop-shadow-sm">${item.letter}</span>
+                <span class="text-7xl sm:text-8xl font-bold text-indigo-600/90 drop-shadow-sm">${item.lower}</span>
+              </div>
+
+              <!-- Illustration & Word -->
+              <div class="flex flex-col items-center">
+                <button onclick="speakWord(PHONICS_DATA[${idx}])" class="text-8xl sm:text-9xl hover:scale-110 transition-transform cursor-pointer drop-shadow-md focus:outline-none" title="Tap to hear word">
+                  ${item.emoji}
+                </button>
+                <div class="mt-2 text-3xl sm:text-4xl font-bold tracking-wider text-slate-800 uppercase">${item.word}</div>
+                <div class="mt-2 px-5 py-1.5 rounded-full text-xl sm:text-2xl font-bold text-white ${item.badge} shadow-md">
+                  Sound: ${item.ipa}
+                </div>
+              </div>
+            </div>
+
+            <!-- Pronunciation Hint -->
+            <div class="mt-6 bg-white/80 rounded-2xl p-3 sm:p-4 border-2 border-white text-slate-700 font-semibold text-sm sm:text-base max-w-2xl mx-auto">
+              💡 <span class="font-bold text-indigo-700">Tip:</span> ${item.hint}
+            </div>
+
+            <!-- Primary Audio Action Buttons -->
+            <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+              <button onclick="speakPhonicsSound(PHONICS_DATA[${idx}])" class="btn-toy py-3.5 px-4 rounded-2xl bg-indigo-500 text-white font-bold text-base sm:text-lg border-2 border-indigo-600">
+                🔊 Listen to Sound
+              </button>
+              <button onclick="speakWord(PHONICS_DATA[${idx}])" class="btn-toy py-3.5 px-4 rounded-2xl bg-sky-500 text-white font-bold text-base sm:text-lg border-2 border-sky-600">
+                🗣️ Listen to Word
+              </button>
+              <button onclick="speakPhonicsSound(PHONICS_DATA[${idx}])" class="btn-toy py-3.5 px-4 rounded-2xl bg-amber-400 text-slate-900 font-bold text-base sm:text-lg border-2 border-amber-500">
+                🔁 Listen Again
+              </button>
+            </div>
+
+            <!-- Speak Now (AI Microphone) -->
+            <div class="mt-8 flex flex-col items-center">
+              <div class="text-sm font-bold text-slate-700 mb-3">
+                Listen carefully and say the sound: <span class="text-indigo-700">"${item.ttsSound}"</span>
+              </div>
+              <div class="relative inline-block">
+                <div id="mic-ring" class="hidden mic-pulse-ring"></div>
+                <button id="speak-now-btn" onclick="triggerLetterSpeech(${idx})"
+                  class="btn-toy relative z-10 w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-pink-500 to-rose-500 text-white border-4 border-white shadow-xl flex flex-col items-center justify-center">
+                  <span class="text-4xl">🎤</span>
+                  <span class="text-xs font-bold mt-1 uppercase tracking-wide">Speak Now</span>
+                </button>
+              </div>
+              <div class="mt-3 flex flex-wrap justify-center gap-2">
+                <button onclick="startListeningNow(PHONICS_DATA[${idx}], updateFeedbackUI, true)" class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white border border-pink-300 text-pink-700 shadow-sm">
+                  ⚡ Tap to Talk Immediately
+                </button>
+                <button onclick="startWithOptionalPrompt(PHONICS_DATA[${idx}], updateFeedbackUI, true)" class="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white/80 hover:bg-white border border-indigo-200 text-indigo-700 shadow-sm">
+                  🗣️ Spoken Prompt + Mic
+                </button>
+              </div>
+
+              <!-- Live Feedback Box -->
+              <div id="speech-feedback" class="mt-4 w-full max-w-xl hidden rounded-2xl p-4 font-bold text-base sm:text-lg border-2"></div>
+
+              <!-- Parent / Self-Check Manual Fallback -->
+              <div class="mt-4 bg-white/75 rounded-2xl px-4 py-3 border border-slate-200 flex flex-wrap items-center justify-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-slate-600">👨‍👩‍👧 Did they say "${item.ttsSound}" right?</span>
+                <button onclick="manualFallbackFromLetter(${idx})" class="btn-toy text-xs font-bold px-3.5 py-1.5 rounded-full bg-emerald-500 text-white border border-emerald-600">
+                  ✅ Yes, Great Job! (+1 ⭐)
+                </button>
+                <button onclick="manualRetryPrompt(PHONICS_DATA[${idx}], updateFeedbackUI)" class="btn-toy text-xs font-bold px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-900 border border-amber-500">
+                  🔁 Try Again
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    let audioCtx = null;
+    function ensureAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function recordPracticeResult(letter, isCorrect, awardStar = true) {
+      const st = appState.letters[letter];
+      if (!st) return;
+      st.learned = true;
+      st.attempts += 1;
+      appState.totalAttempts += 1;
+      if (isCorrect) {
+        st.correct += 1;
+        st.pronounced = true;
+        appState.totalCorrect += 1;
+        appState.dailyCount += 1;
+        if (awardStar) appState.stars += 1;
+      }
+      saveState();
+    }
+
+    function triggerLetterSpeech(idx) {
+      const item = PHONICS_DATA[idx];
+      startSpeechPractice(item, updateFeedbackUI, true);
+    }
+
+    function manualFallbackFromLetter(idx) {
+      const item = PHONICS_DATA[idx];
+      manualConfirmPronounced(item, updateFeedbackUI);
+    }
+
+    /*************************************************************************
+     * 9. VIEW 3: INTERACTIVE LEARNING ACTIVITIES (6 GAMES)
+     *************************************************************************/
+    const ACTIVITIES_LIST = [
+      { id: 'listen', title: 'Listen & Learn', icon: '🎧', desc: 'Listen to the sound and repeat it!', color: 'from-sky-200 to-blue-100 border-sky-300' },
+      { id: 'identify', title: 'Identify the Letter', icon: '🔤', desc: 'Hear a phonics sound and pick the letter!', color: 'from-purple-200 to-violet-100 border-purple-300' },
+      { id: 'match', title: 'Match Letter & Picture', icon: '🖼️', desc: 'Pick the picture that matches the letter!', color: 'from-emerald-200 to-teal-100 border-emerald-300' },
+      { id: 'speak', title: 'Speak the Sound', icon: '🎤', desc: 'See a letter and pronounce its sound!', color: 'from-pink-200 to-rose-100 border-pink-300' },
+      { id: 'beginning', title: 'Beginning Sound', icon: '🍎', desc: 'See a picture and pick its starting letter!', color: 'from-amber-200 to-yellow-100 border-amber-300' },
+      { id: 'random', title: 'Random Challenge', icon: '🎲', desc: 'Pronounce random letters for bonus stars!', color: 'from-indigo-200 to-cyan-100 border-indigo-300' }
+    ];
+
+    function renderActivities() {
+      if (currentActivity) {
+        startActivity(currentActivity);
+        return;
+      }
+      setMascotMessage("Pick a fun phonics game to play and earn extra stars!", 'happy');
+      document.getElementById('app-view').innerHTML = `
+        <section class="animate-pop-in space-y-6">
+          <div>
+            <h1 class="text-3xl sm:text-4xl font-bold text-indigo-800">Interactive Activities</h1>
+            <p class="text-slate-600 font-semibold">Choose a game below to practice your phonics sounds!</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            ${ACTIVITIES_LIST.map(act => `
+              <button onclick="startActivity('${act.id}')" class="letter-card bg-gradient-to-br ${act.color} border-4 rounded-3xl p-6 text-left flex flex-col gap-2">
+                <div class="text-5xl">${act.icon}</div>
+                <div class="text-2xl font-bold text-slate-800">${act.title}</div>
+                <div class="text-sm font-semibold text-slate-600">${act.desc}</div>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function startActivity(id) {
+      stopListening();
+      currentActivity = id;
+      const targetIdx = Math.floor(Math.random() * PHONICS_DATA.length);
+      const target = PHONICS_DATA[targetIdx];
+
+      // Build 4 unique shuffled options
+      const options = [target];
+      while (options.length < 4) {
+        const pick = PHONICS_DATA[Math.floor(Math.random() * PHONICS_DATA.length)];
+        if (!options.some(o => o.letter === pick.letter)) options.push(pick);
+      }
+      options.sort(() => Math.random() - 0.5);
+
+      quizState = { id, target, targetIdx, options, answered: false };
+
+      if (id === 'listen' || id === 'speak' || id === 'random') {
+        const title = id === 'listen' ? 'Listen & Learn' : id === 'speak' ? 'Speak the Sound' : 'Random Alphabet Challenge';
+        setMascotMessage(`Say the sound "${target.ttsSound}" like in ${target.word}!`, 'happy');
+        document.getElementById('app-view').innerHTML = `
+          <section class="max-w-3xl mx-auto animate-pop-in">
+            <div class="flex items-center justify-between mb-4">
+              <button onclick="currentActivity=null; renderActivities();" class="btn-toy px-4 py-2 rounded-2xl bg-white border-2 border-slate-200 font-bold text-slate-700">⬅ All Activities</button>
+              <button onclick="startActivity('${id}')" class="btn-toy px-4 py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 font-bold text-emerald-800">Next ▶</button>
+            </div>
+            <div class="bg-gradient-to-br ${target.bg} border-4 ${target.border} rounded-[2.5rem] p-6 sm:p-8 text-center shadow-xl">
+              <div class="text-sm font-bold uppercase tracking-wider text-indigo-700 mb-2">${title}</div>
+              <div class="text-7xl sm:text-8xl font-bold text-indigo-900">${target.letter} ${target.lower}</div>
+              <div class="text-6xl my-3">${target.emoji}</div>
+              <div class="text-2xl font-bold text-slate-800 mb-4">${target.word} <span class="text-indigo-700">${target.ipa}</span></div>
+              <div class="flex flex-wrap justify-center gap-3 mb-5">
+                <button onclick="speakPhonicsSound(PHONICS_DATA[${targetIdx}])" class="btn-toy px-5 py-3 rounded-2xl bg-indigo-500 text-white font-bold border-2 border-indigo-600">🔊 Listen</button>
+                <button onclick="startListeningNow(PHONICS_DATA[${targetIdx}], updateActivityFeedback, true)" class="btn-toy px-6 py-3 rounded-2xl bg-pink-500 text-white font-bold border-2 border-pink-600">🎤 Speak Now</button>
+                <button onclick="manualConfirmPronounced(PHONICS_DATA[${targetIdx}], updateActivityFeedback)" class="btn-toy px-4 py-3 rounded-2xl bg-emerald-500 text-white font-bold border-2 border-emerald-600">✅ Self-Check (+1 ⭐)</button>
+              </div>
+              <div id="activity-feedback" class="hidden rounded-2xl p-4 font-bold text-base border-2"></div>
+            </div>
+          </section>
+        `;
+        if (id === 'listen') {
+          setTimeout(() => speakPhonicsSound(target), 300);
+        }
+      } else {
+        const promptTitle = id === 'identify' ? 'Identify the Letter' : id === 'match' ? 'Match Letter with Picture' : 'Identify the Beginning Sound';
+        const promptCenter = id === 'identify'
+          ? `<button onclick="speakPhonicsSound(PHONICS_DATA[${targetIdx}])" class="btn-toy px-8 py-4 rounded-3xl bg-indigo-500 text-white text-2xl font-bold border-2 border-indigo-600">🔊 Play Sound</button>`
+          : id === 'match'
+            ? `<div class="text-7xl sm:text-8xl font-bold text-indigo-900">${target.letter} ${target.lower}</div>`
+            : `<div class="text-7xl sm:text-8xl">${target.emoji}</div><div class="text-2xl font-bold text-slate-800 mt-2">Which letter starts "${target.word}"?</div>`;
+
+        setMascotMessage(id === 'identify' ? 'Listen to the sound and tap the right letter!' : 'Tap the best matching answer!', 'idle');
+
+        document.getElementById('app-view').innerHTML = `
+          <section class="max-w-3xl mx-auto animate-pop-in">
+            <div class="flex items-center justify-between mb-4">
+              <button onclick="currentActivity=null; renderActivities();" class="btn-toy px-4 py-2 rounded-2xl bg-white border-2 border-slate-200 font-bold text-slate-700">⬅ All Activities</button>
+              <button onclick="startActivity('${id}')" class="btn-toy px-4 py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 font-bold text-emerald-800">Next Question ▶</button>
+            </div>
+            <div class="bg-white border-4 border-indigo-200 rounded-[2.5rem] p-6 sm:p-8 text-center shadow-xl">
+              <div class="text-sm font-bold uppercase tracking-wider text-indigo-600 mb-3">${promptTitle}</div>
+              <div class="my-4">${promptCenter}</div>
+              <div class="grid grid-cols-2 gap-4 mt-6">
+                ${options.map(opt => `
+                  <button onclick="checkQuizOption('${opt.letter}')" class="btn-toy bg-gradient-to-br ${opt.bg} border-4 ${opt.border} rounded-3xl p-5 font-bold text-slate-800 hover:scale-105">
+                    ${id === 'match'
+                      ? `<div class="text-5xl mb-1">${opt.emoji}</div><div class="text-lg">${opt.word}</div>`
+                      : `<div class="text-5xl">${opt.letter} <span class="text-4xl text-slate-600">${opt.lower}</span></div>`
+                    }
+                  </button>
+                `).join('')}
+              </div>
+              <div id="activity-feedback" class="hidden mt-5 rounded-2xl p-4 font-bold text-base border-2"></div>
+            </div>
+          </section>
+        `;
+        if (id === 'identify') {
+          setTimeout(() => speakPhonicsSound(target), 300);
+        }
+      }
+    }
+
+    function updateFeedbackUI(res) {
+      const box = document.getElementById('speech-feedback');
+      const ring = document.getElementById('mic-ring');
+      if (!box) return;
+      box.classList.remove('hidden', 'bg-emerald-100', 'border-emerald-400', 'text-emerald-800', 'bg-amber-100', 'border-amber-400', 'text-amber-800', 'bg-sky-100', 'border-sky-400', 'text-sky-800', 'bg-rose-100', 'border-rose-400', 'text-rose-800');
+
+      if (res.status === 'starting') {
+        if (ring) ring.classList.remove('hidden');
+        box.classList.add('bg-sky-100', 'border-sky-400', 'text-sky-800');
+        box.innerHTML = `⏳ ${res.message}`;
+      } else if (res.status === 'listening') {
+        if (ring) ring.classList.remove('hidden');
+        box.classList.add('bg-sky-100', 'border-sky-400', 'text-sky-800');
+        box.innerHTML = `🎙️ ${res.message}${res.interim ? `<div class="mt-1 text-sm bg-white/80 rounded-xl px-3 py-1 text-indigo-800">Heard: "${res.interim}"</div>` : ''}`;
+      } else if (res.status === 'checking') {
+        if (ring) ring.classList.add('hidden');
+        box.classList.add('bg-sky-100', 'border-sky-400', 'text-sky-800');
+        box.innerHTML = `🔎 ${res.message}`;
+      } else {
+        if (ring) ring.classList.add('hidden');
+        if (res.status === 'correct') {
+          box.classList.add('bg-emerald-100', 'border-emerald-400', 'text-emerald-800');
+          box.innerHTML = `🎉 ${res.message} <div class="text-sm font-semibold mt-1">You earned 1 Star! ⭐${res.heard ? ` (Heard: "${res.heard}")` : ''}</div>`;
+        } else if (res.status === 'incorrect') {
+          box.classList.add('bg-amber-100', 'border-amber-400', 'text-amber-800');
+          box.innerHTML = `💛 ${res.message}`;
+        } else if (res.status === 'unclear') {
+          box.classList.add('bg-sky-100', 'border-sky-400', 'text-sky-800');
+          box.innerHTML = `👂 ${res.message}`;
+        } else {
+          box.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-800');
+          box.innerHTML = `ℹ️ ${res.message}`;
+        }
+      }
+    }
+
+    function updateActivityFeedback(res) {
+      const box = document.getElementById('activity-feedback');
+      if (!box) return;
+      box.classList.remove('hidden', 'bg-emerald-100', 'border-emerald-400', 'text-emerald-800', 'bg-amber-100', 'border-amber-400', 'text-amber-800', 'bg-sky-100', 'border-sky-400', 'text-sky-800', 'bg-rose-100', 'border-rose-400', 'text-rose-800');
+      if (res.status === 'correct') {
+        box.classList.add('bg-emerald-100', 'border-emerald-400', 'text-emerald-800');
+        box.innerHTML = `🎉 ${res.message} (+1 Star ⭐)${res.heard ? ` <span class="text-xs font-semibold">Heard: "${res.heard}"</span>` : ''}`;
+      } else if (res.status === 'incorrect') {
+        box.classList.add('bg-amber-100', 'border-amber-400', 'text-amber-800');
+        box.textContent = `💛 ${res.message}`;
+      } else if (res.status === 'starting' || res.status === 'checking' || res.status === 'unclear') {
+        box.classList.add('bg-sky-100', 'border-sky-400', 'text-sky-800');
+        box.textContent = `🎙️ ${res.message}`;
+      } else if (res.status === 'listening') {
+        box.classList.add('bg-sky-100', 'border-sky-400', 'text-sky-800');
+        box.innerHTML = `🎙️ ${res.message}${res.interim ? `<div class="mt-1 text-sm bg-white/80 rounded-xl px-3 py-1 text-indigo-800">Heard: "${res.interim}"</div>` : ''}`;
+      } else {
+        box.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-800');
+        box.textContent = `ℹ️ ${res.message}`;
+      }
+    }
+
+    function checkQuizOption(selectedLetter) {
+      if (!quizState || quizState.answered) return;
+      const isCorrect = selectedLetter === quizState.target.letter;
+      if (isCorrect) {
+        quizState.answered = true;
+        recordPracticeResult(quizState.target.letter, true, true);
+        launchCelebration();
+        const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+        speakText(msg, 0.95, 1.15);
+        setMascotMessage(`${msg} ${quizState.target.letter} is for ${quizState.target.word}!`, 'happy');
+        updateActivityFeedback({ status: 'correct', message: `${msg} ${quizState.target.letter} is for ${quizState.target.word}!` });
+      } else {
+        recordPracticeResult(quizState.target.letter, false, false);
+        playSfx('retry');
+        setMascotMessage("Good Try! Let's listen again and pick another one.", 'wiggle');
+        updateActivityFeedback({ status: 'incorrect', message: "Good Try! Let's try again." });
+        speakPhonicsSound(quizState.target);
+      }
+    }
+
+    /*************************************************************************
+     * 10. VIEW 4: PROGRESS DASHBOARD
+     *************************************************************************/
+    function renderProgress() {
+      const learnedCount = Object.values(appState.letters).filter(l => l.learned).length;
+      const pronouncedCount = Object.values(appState.letters).filter(l => l.pronounced).length;
+      const accuracy = appState.totalAttempts > 0 ? Math.round((appState.totalCorrect / appState.totalAttempts) * 100) : 0;
+      const dailyPct = Math.min(100, Math.round((appState.dailyCount / appState.dailyGoal) * 100));
+
+      const vowelsDone = ['A', 'E', 'I', 'O', 'U'].every(v => appState.letters[v].learned);
+      const badges = [
+        { title: 'First Star', icon: '⭐', unlocked: appState.stars >= 1 },
+        { title: 'Vowel Hero', icon: '🅰️', unlocked: vowelsDone },
+        { title: 'Halfway Explorer', icon: '🧭', unlocked: learnedCount >= 13 },
+        { title: 'Alphabet Master', icon: '👑', unlocked: learnedCount >= 26 }
+      ];
+
+      setMascotMessage(`Look at your awesome progress! You've earned ${appState.stars} stars!`, 'happy');
+
+      document.getElementById('app-view').innerHTML = `
+        <section class="animate-pop-in space-y-6">
+          <h1 class="text-3xl sm:text-4xl font-bold text-indigo-800">My Learning Progress</h1>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white border-4 border-sky-200 rounded-3xl p-5 text-center shadow-sm">
+              <div class="text-3xl mb-1">📘</div>
+              <div class="text-3xl font-bold text-sky-600">${learnedCount}/26</div>
+              <div class="text-xs font-bold text-slate-500 uppercase mt-1">Letters Learned</div>
+            </div>
+            <div class="bg-white border-4 border-pink-200 rounded-3xl p-5 text-center shadow-sm">
+              <div class="text-3xl mb-1">🎤</div>
+              <div class="text-3xl font-bold text-pink-600">${pronouncedCount}/26</div>
+              <div class="text-xs font-bold text-slate-500 uppercase mt-1">Pronounced</div>
+            </div>
+            <div class="bg-white border-4 border-emerald-200 rounded-3xl p-5 text-center shadow-sm">
+              <div class="text-3xl mb-1">🎯</div>
+              <div class="text-3xl font-bold text-emerald-600">${accuracy}%</div>
+              <div class="text-xs font-bold text-slate-500 uppercase mt-1">Accuracy (${appState.totalCorrect}/${appState.totalAttempts})</div>
+            </div>
+            <div class="bg-white border-4 border-yellow-300 rounded-3xl p-5 text-center shadow-sm">
+              <div class="text-3xl mb-1">⭐</div>
+              <div class="text-3xl font-bold text-amber-500">${appState.stars}</div>
+              <div class="text-xs font-bold text-slate-500 uppercase mt-1">Stars Earned</div>
+            </div>
+          </div>
+
+          <!-- Daily Goal Bar -->
+          <div class="bg-white border-4 border-indigo-100 rounded-3xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xl font-bold text-slate-800">Daily Goal Progress</h2>
+              <span class="font-bold text-indigo-600">${appState.dailyCount} / ${appState.dailyGoal} correct today</span>
+            </div>
+            <div class="w-full h-6 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div class="h-full bg-gradient-to-r from-emerald-400 to-sky-500 rounded-full transition-all duration-500" style="width:${dailyPct}%"></div>
+            </div>
+          </div>
+
+          <!-- Achievement Badges -->
+          <div class="bg-white border-4 border-amber-200 rounded-3xl p-6 shadow-sm">
+            <h2 class="text-xl font-bold text-slate-800 mb-4">Achievement Badges</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              ${badges.map(b => `
+                <div class="rounded-2xl p-4 text-center border-2 ${b.unlocked ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200 opacity-50 grayscale'}">
+                  <div class="text-4xl mb-2">${b.icon}</div>
+                  <div class="font-bold text-sm text-slate-800">${b.title}</div>
+                  <div class="text-xs font-bold ${b.unlocked ? 'text-emerald-600' : 'text-slate-400'}">${b.unlocked ? 'Unlocked!' : 'Keep going'}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Letter-wise Grid -->
+          <div class="bg-white border-4 border-purple-100 rounded-3xl p-6 shadow-sm">
+            <h2 class="text-xl font-bold text-slate-800 mb-4">Letter-Wise Performance</h2>
+            <div class="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-13 gap-2">
+              ${PHONICS_DATA.map((item, idx) => {
+                const st = appState.letters[item.letter];
+                const cls = st.pronounced ? 'bg-yellow-200 border-yellow-400 text-yellow-900' : st.learned ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-slate-100 border-slate-200 text-slate-500';
+                return `
+                  <button onclick="navigateTo('letter', ${idx})" class="rounded-xl border-2 p-2 text-center font-bold hover:scale-105 transition ${cls}" title="${item.letter}: ${st.correct}/${st.attempts} correct">
+                    <div class="text-lg">${item.letter}</div>
+                    <div class="text-[10px]">${st.pronounced ? '⭐' : st.learned ? '✓' : '—'}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    /*************************************************************************
+     * 11. VIEW 5: PARENT DASHBOARD
+     *************************************************************************/
+    function renderParent() {
+      loadVoices();
+      const micSupported = !!SpeechRecognitionAPI;
+      const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      setMascotMessage("Hello parents! Here you can pick a clear English voice, test sounds, check mic settings, and manage progress.", 'idle');
+
+      const voiceOptions = availableVoices.length
+        ? availableVoices.map(v => `<option value="${v.voiceURI}" ${appState.voiceURI === v.voiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('')
+        : `<option value="">Default Browser English Voice</option>`;
+
+      document.getElementById('app-view').innerHTML = `
+        <section class="max-w-4xl mx-auto animate-pop-in space-y-6">
+          <h1 class="text-3xl sm:text-4xl font-bold text-indigo-800">Parent Dashboard</h1>
+
+          <!-- Safety & Privacy -->
+          <div class="bg-white border-4 border-emerald-200 rounded-3xl p-6 shadow-sm">
+            <h2 class="text-xl font-bold text-emerald-800 mb-2">🛡️ Child Safety & Privacy</h2>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 font-semibold text-sm sm:text-base">
+              <li>No login, registration, or personal data collection is required.</li>
+              <li>All learning progress and stars are stored <strong>locally on this device</strong> using LocalStorage.</li>
+              <li>Voice recordings are <strong>never saved or uploaded</strong> by this application.</li>
+              <li>The microphone activates <strong>only</strong> when your child taps "Speak Now".</li>
+            </ul>
+          </div>
+
+          <!-- Voice Selector & Speech Speed Control -->
+          <div class="bg-white border-4 border-indigo-200 rounded-3xl p-6 shadow-sm space-y-4">
+            <h2 class="text-xl font-bold text-indigo-800">🔊 Voice & Speech Speed Settings</h2>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">English Voice</label>
+                <select id="voice-select" onchange="appState.voiceURI=this.value; saveState();" class="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-semibold text-slate-700 bg-slate-50">
+                  <option value="">Auto-Select Best English Voice</option>
+                  ${voiceOptions}
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">Speech Speed</label>
+                <div class="flex gap-2">
+                  ${[
+                    { label: 'Slow (0.7x)', val: 0.7 },
+                    { label: 'Normal (0.85x)', val: 0.85 },
+                    { label: 'Fast (1.0x)', val: 1.0 }
+                  ].map(s => `
+                    <button onclick="appState.speechRate=${s.val}; saveState(); renderParent();" class="btn-toy flex-1 py-2 px-2 rounded-2xl text-xs font-bold border-2 ${appState.speechRate === s.val ? 'bg-indigo-500 text-white border-indigo-600' : 'bg-slate-100 text-slate-700 border-slate-200'}">
+                      ${s.label}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="speakPhonicsSound(PHONICS_DATA[0])" class="btn-toy px-4 py-2 rounded-2xl bg-sky-500 text-white text-sm font-bold border-2 border-sky-600">
+                🔊 Test Sound (A - "ah")
+              </button>
+              <button onclick="speakWord(PHONICS_DATA[0])" class="btn-toy px-4 py-2 rounded-2xl bg-emerald-500 text-white text-sm font-bold border-2 border-emerald-600">
+                🗣️ Test Word ("Apple")
+              </button>
+            </div>
+          </div>
+
+          <!-- Compatibility Checker -->
+          <div class="bg-white border-4 border-sky-200 rounded-3xl p-6 shadow-sm">
+            <h2 class="text-xl font-bold text-sky-800 mb-3">🎤 Microphone & Browser Status</h2>
+            <div class="grid sm:grid-cols-2 gap-3 text-sm font-bold">
+              <div class="p-3 rounded-2xl border-2 ${micSupported ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
+                Speech Recognition: ${micSupported ? '✅ Supported' : '⚠️ Unsupported (use fallback button)'}
+              </div>
+              <div class="p-3 rounded-2xl border-2 ${isHttps ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}">
+                Secure Context (HTTPS): ${isHttps ? '✅ Ready' : '⚠️ Use HTTPS when hosted online'}
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 font-semibold mt-3">
+              Tip: Google Chrome and Microsoft Edge offer the best Web Speech API support. If prompted, tap <strong>Allow</strong> for microphone access.
+            </p>
+          </div>
+
+          <!-- Parent Controls -->
+          <div class="bg-white border-4 border-rose-200 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-bold text-rose-700">Reset Progress</h2>
+              <p class="text-sm text-slate-600 font-semibold">Clear all learned letters, stars, and statistics to start fresh.</p>
+            </div>
+            <button onclick="openResetModal()" class="btn-toy px-6 py-3 rounded-2xl bg-rose-500 text-white font-bold border-2 border-rose-600 shrink-0">
+              🧹 Reset All Progress
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeResetModal() {
+      const m = document.getElementById('reset-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function confirmResetProgress() {
+      appState = getDefaultState();
+      saveState();
+      closeResetModal();
+      playSfx('click');
+      renderParent();
+    }
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      saveState();
+      updateNavHighlights();
+      renderHome();
+    });
+  </script>
+</body>
+</html>
